@@ -1,0 +1,90 @@
+{
+  "kind": "col",
+  "key": "root",
+  "kids": [
+    {
+      "kind": "row",
+      "key": "bar",
+      "kids": [
+        {"kind": "input", "key": "q", "attrs": {"placeholder": "Search all docs", "icon": "search", "commit": "1", "label": "Search all docs"}},
+        {
+          "kind": "row",
+          "key": "tabs",
+          "attrs": {"tabs": "1"},
+          "kids": [
+            {"kind": "button", "key": "tab-rings", "text": "Rings", "attrs": {"tab": "on"}},
+            {"kind": "button", "key": "tab-circle", "text": "Circle", "attrs": {"tab": "off"}},
+            {"kind": "button", "key": "tab-areas", "text": "Areas", "attrs": {"tab": "off"}},
+            {"kind": "button", "key": "tab-links", "text": "Links", "attrs": {"tab": "off"}},
+            {"kind": "button", "key": "tab-timeline", "text": "Timeline", "attrs": {"tab": "off"}},
+            {"kind": "button", "key": "tab-orbit", "text": "3D Orbit", "attrs": {"tab": "off"}},
+            {"kind": "button", "key": "tab-list", "text": "Directory", "attrs": {"tab": "off"}},
+            {"kind": "button", "key": "tab-recent", "text": "Recent", "attrs": {"tab": "off"}}
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "row",
+      "key": "fbar",
+      "kids": [
+        {
+          "kind": "col",
+          "key": "filters",
+          "attrs": {"fold": "Filters and view · all repos · all kinds · names on"},
+          "kids": [
+            {
+              "kind": "row",
+              "key": "repos",
+              "kids": [
+                {"kind": "text", "key": "rlabel", "text": "Repo", "attrs": {"class": "small muted"}},
+                {"kind": "button", "key": "repo-all", "text": "All repos 140", "attrs": {"class": "chip", "pressed": "true"}},
+                {"kind": "button", "key": "repo-product", "text": "product 86", "attrs": {"class": "chip", "pressed": "false"}},
+                {"kind": "button", "key": "repo-engine", "text": "engine 54", "attrs": {"class": "chip", "pressed": "false"}}
+              ]
+            },
+            {
+              "kind": "row",
+              "key": "view",
+              "kids": [
+                {"kind": "text", "key": "vlabel", "text": "View", "attrs": {"class": "small muted"}},
+                {"kind": "button", "key": "names", "text": "Names", "attrs": {"pressed": "true"}},
+                {"kind": "button", "key": "motion", "text": "Motion", "attrs": {"pressed": "false"}},
+                {"kind": "button", "key": "fit", "text": "Fit View"},
+                {"kind": "text", "key": "motion-note", "text": "· turns the 3D Orbit layout", "attrs": {"class": "small muted"}}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "netgraph",
+      "key": "graph",
+      "attrs": {
+        "layout": "rings",
+        "names": "on",
+        "motion": "off",
+        "stamp": "sample-1",
+        "now": "2026-12-17",
+        "label": "The docs and the links between them",
+        "empty": "No doc passes the filters."
+      },
+      "kids": [
+        {
+          "kind": "gchunk",
+          "key": "gc0",
+          "text": "0\tproduct/arch.md\tArchitecture Spec\tproduct\tspec\t2026-12-16\t\t1,2\n1\tproduct/release.md\tRelease Plan\tproduct\tplan\t2026-12-15\t\t0,3\n2\tengine/plugin.md\tPlugin Pattern\tengine\tdoc\t2026-12-14\t\t0,3\n3\tengine/wire.md\tWire Protocol\tengine\tspec\t2026-12-17\t\t1,2"
+        }
+      ]
+    },
+    {
+      "kind": "row",
+      "key": "foot",
+      "kids": [
+        {"kind": "text", "key": "stats", "text": "140 docs drawn · 284 links · 164 searchable", "attrs": {"class": "small muted"}},
+        {"kind": "text", "key": "hint", "text": "Click a doc to read it · drag pans · the wheel zooms", "attrs": {"class": "small muted"}}
+      ]
+    }
+  ]
+}

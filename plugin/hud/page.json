@@ -1,0 +1,19 @@
+{
+  "name": "hud",
+  "title": "HUD",
+  "version": "0.1.4",
+  "summary": "A map of your docs: a graph, a search and a reader.",
+  "tools": ["tool:hud-docs"],
+  "tool_notes": {
+    "hud-docs": "reads configured local doc folders"
+  },
+  "storage": "pkg {size} · local doc index cache",
+  "sample_order": ["docs"],
+  "sample_meta": {
+    "docs": {
+      "title": "Docs",
+      "note": "graph + reader",
+      "tone": "accent"
+    }
+  }
+}

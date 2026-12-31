@@ -1,0 +1,17 @@
+{
+  "name": "hud-docs",
+  "description": "The read tool of the HUD plugin: the index, the search and the text of the docs in the folders of a config file. It only reads.",
+  "acting": false,
+  "program": "{stage-program}",
+  "sha256": "{stage-program-sha256}",
+  "argv": ["-op", "{op}", "-page", "{page}", "-at", "{at}", "-q", "{q}", "-path", "{path}"],
+  "inputs": {
+    "op": {"type": "choice", "options": ["index", "search", "read"], "doc": "the op: one page of the index, a search, or the text of one doc"},
+    "page": {"type": "int", "min": 0, "max": 44, "doc": "the page of the index"},
+    "at": {"type": "int", "min": 0, "max": 2097152, "doc": "the line that a part of the doc starts at"},
+    "q": {"type": "text", "charset": "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_./%+", "max_len": 620, "doc": "the query, escaped; - is none"},
+    "path": {"type": "text", "charset": "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_./%+", "max_len": 620, "doc": "the doc id, escaped; - is none"}
+  },
+  "timeout_ms": 30000,
+  "output_cap": 524288
+}

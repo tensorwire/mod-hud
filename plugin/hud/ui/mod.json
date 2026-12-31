@@ -1,0 +1,17 @@
+{
+  "name": "hud",
+  "version": "0.1.4",
+  "wasm_sha256": "{stage-wasm-sha256}",
+  "source": {
+    "repo": "{stage-repo}",
+    "commit": "{stage-commit}",
+    "dir": "module"
+  },
+  "hooks": ["view"],
+  "host_calls": ["call", "watch"],
+  "deadline_ms": 100,
+  "views": [{"id": "docs", "title": "Docs"}],
+  "reads": ["tool:hud-docs"],
+  "contract": 4,
+  "kit": 6
+}
