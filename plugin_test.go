@@ -88,7 +88,7 @@ func TestThePageHeadManifestAndSamplesAgree(t *testing.T) {
 		Tools   []string `json:"tools"`
 	}
 	readJSON(t, "plugin/hud/page.json", &head)
-	if head.Name != "hud" || head.Title != "HUD" || head.Version != "0.1.4" || head.Summary == "" || !slices.Equal(head.Tools, []string{docview.Tool}) {
+	if head.Name != "hud" || head.Title != "HUD" || head.Version != "0.1.5" || head.Summary == "" || !slices.Equal(head.Tools, []string{docview.Tool}) {
 		t.Errorf("page.json: %+v", head)
 	}
 	var rawMod map[string]any

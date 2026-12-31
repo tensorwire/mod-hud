@@ -78,7 +78,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	fs.IntVar(&o.corpus, "corpus", 0, "optional made-up tree of this many docs (or -config)")
 	fs.StringVar(&o.cache, "cache", "", "optional cache folder (default empty in standalone mode, <out>/cache with -config/-corpus)")
 	fs.StringVar(&o.ai, "ai", "", "the ai binary: generate the tool's module and pack the tool package")
-	fs.StringVar(&o.version, "version", "0.1.4", "the version of the tool package")
+	fs.StringVar(&o.version, "version", "0.1.5", "the version of the tool package")
 	fs.StringVar(&o.tinygo, "tinygo", "", "optional pinned TinyGo binary passed to ai tool bundle")
 	fs.StringVar(&o.binaryen, "binaryen", "", "optional binaryen bin directory passed to ai tool bundle")
 	fs.StringVar(&o.goroot, "goroot", "", "optional Go root passed to ai tool bundle with -tinygo")

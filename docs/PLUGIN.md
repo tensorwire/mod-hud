@@ -71,9 +71,9 @@ The view has these parts.
 | The tabs Rings, Circle, Areas, Links, Timeline and 3D Orbit | Each is a layout of one `netgraph` node. Its `gchunk` leaves hold one row for each doc, and Tesseract draws them. |
 | The tabs Directory and Recent | Two lists of the docs that pass the filters, at most 160 rows. Recent puts the last changed docs first. |
 | The chips of the repos and the kinds, with their counts | Two rows of buttons. A click on a repo's or a kind's label on the graph sets the same filter. |
-| The full-text search | A field, and Enter starts the search. The page shows the best 60 hits. The hits show their first matching lines, and a hit opens its doc at its line. |
+| The full-text search | Type in the search box (`key: "find"`), then press Enter or click `Search` (`key: "go"`) to run `hud-docs -op search` (best 60 hits, each with matching lines opening at that line). The `find` key avoids the Tesseract `1.0.3` `hud.q` Enter intercept. |
 | The reader | The doc's Markdown as `doc` parts, with back, top, close, a list of contents, and next part for a large doc. |
-| A link in a doc | A link, or a bare name of a Markdown doc, opens that doc in the reader. Another link says why it does not open. |
+| A link in a doc | On Tesseract `1.0.3`, links inside the text are plain words and only the `Links` bar opens docs. The `Links` bar shows the first 24 links of the part on screen, and omits doc names inside code marks. |
 
 The graph takes at most 4,500 docs. With more, the read tool answers an error that names the two ways out: fewer roots,
 or `graph` false on a root. The rows of the graph hold at most 420 KiB. Past that, the graph leaves out the docs at the end
@@ -89,12 +89,12 @@ machine that runs ai. Use absolute paths.
 
 ```sh
 go run ./cmd/hud-stage -out <folder> -config <config file> -ai <ai binary>
-ai tool import -from <folder>/hud-docs-0.1.4.tar
+ai tool import -from <folder>/hud-docs-0.1.5.tar
 ai pages install from=<the HUD checkout>/plugin/hud tinygo=<pinned tinygo> binaryen=<its bin folder> goroot=<Go root>
 ai pages interface name=hud on=1
 ```
 
-- The import of an unsigned tool package asks the person to type `hud-docs@0.1.4 unsigned` at a terminal.
+- The import of an unsigned tool package asks the person to type `hud-docs@0.1.5 unsigned` at a terminal.
 - `ai pages install` builds the module straight from the git checkout's `module/` folder and installs the page mod off.
 - `ai pages interface name=hud on=1` asks the person to type `yes`.
 - Then Tesseract shows the tab `HUD` on the Sessions side.

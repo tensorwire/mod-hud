@@ -63,32 +63,37 @@ type input struct {
 
 //go:wasmexport view
 func view(n uint32) uint64 {
-	var x input
 	out = out[:0]
-	if n > uint32(len(in)) || json.Unmarshal(in[:n], &x) != nil {
-		return 0
-	}
-	switch x.Op {
-	case "mount":
-		v = docview.New(host{})
-		v.Mount()
-	case "event":
-		if v != nil && x.Event != nil {
-			v.Event(*x.Event)
+	res, recovered := runWithRecover(func() []byte {
+		var x input
+		if n > uint32(len(in)) || json.Unmarshal(in[:n], &x) != nil {
+			return nil
 		}
-	case "render":
-		if v == nil {
+		switch x.Op {
+		case "mount":
 			v = docview.New(host{})
 			v.Mount()
+		case "event":
+			if v != nil && x.Event != nil {
+				v.Event(*x.Event)
+			}
+		case "render":
+			if v == nil {
+				v = docview.New(host{})
+				v.Mount()
+			}
+			return docview.AppendJSON(out, v.Render())
+		case "unmount":
+			v = nil
+			return nil
 		}
-		out = docview.AppendJSON(out, v.Render())
-	case "unmount":
-		v = nil
+		return nil
+	})
+	if recovered || len(res) == 0 {
+		out = out[:0]
 		return 0
 	}
-	if len(out) == 0 {
-		return 0
-	}
+	out = res
 	return uint64(uintptr(unsafe.Pointer(&out[0])))<<32 | uint64(len(out))
 }
 

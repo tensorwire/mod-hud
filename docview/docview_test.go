@@ -327,11 +327,11 @@ func TestAFilterDrawsOnlyItsDocsAndAClickOnALabelSetsIt(t *testing.T) {
 // a hit opens its doc in the reader, and Escape clears the search and the field.
 func TestASearchShowsItsHitsAndAHitOpensItsDocAtItsLine(t *testing.T) {
 	v, h, c := setup(t, 140)
-	v.Event(Event{Kind: "input", Key: "q", Value: "Part 3 topic-0004"})
+	v.Event(Event{Kind: "input", Key: "find", Value: "Part 3 topic-0004"})
 	if v.searching != "" || len(h.waiting) != 0 {
 		t.Fatal("a keystroke started a search; only the commit starts one")
 	}
-	v.Event(Event{Kind: "key", Key: "q", Value: "change"})
+	v.Event(Event{Kind: "key", Key: "find", Value: "change"})
 	v.Event(Event{Kind: "click", Key: "go"}) // the same query again asks nothing more
 	if len(h.waiting) != 1 {
 		t.Fatalf("the commit and the button asked %d searches, want 1", len(h.waiting))
@@ -344,6 +344,9 @@ func TestASearchShowsItsHitsAndAHitOpensItsDocAtItsLine(t *testing.T) {
 	if !has(tree, "DOCS CONTAIN “PART 3 TOPIC-0004”") || !has(tree, "Topic 4 of the gamma repo") {
 		t.Fatalf("the hits:\n%s", strings.Join(lines(tree), "\n"))
 	}
+	if !has(tree, " · EMPTY THE BOX TO CLEAR") || has(tree, "ESC"+" CLEARS") {
+		t.Fatalf("search header must show EMPTY THE BOX TO CLEAR:\n%s", strings.Join(lines(tree), "\n"))
+	}
 	v.Event(Event{Kind: "click", Key: "hit-0"})
 	pump(t, v, h, c)
 	tree = render(t, v)
@@ -355,7 +358,7 @@ func TestASearchShowsItsHitsAndAHitOpensItsDocAtItsLine(t *testing.T) {
 	}
 	reset := v.reset
 	v.Event(Event{Kind: "click", Key: "close"})
-	v.Event(Event{Kind: "key", Key: "q", Value: "Escape"})
+	v.Event(Event{Kind: "key", Key: "find", Value: "Escape"})
 	if v.search != nil || v.query != "" || v.reset != reset+1 {
 		t.Error("Escape left the search, or did not reset the field")
 	}
@@ -371,8 +374,8 @@ func TestASearchShowsItsHitsAndAHitOpensItsDocAtItsLine(t *testing.T) {
 // v.opening set, so the late answer opens the doc again.
 func TestACloseWhileADocIsOpeningKeepsTheReaderClosed(t *testing.T) {
 	v, h, c := setup(t, 20)
-	v.Event(Event{Kind: "input", Key: "q", Value: "Part 3 topic-0004"})
-	v.Event(Event{Kind: "key", Key: "q", Value: "change"})
+	v.Event(Event{Kind: "input", Key: "find", Value: "Part 3 topic-0004"})
+	v.Event(Event{Kind: "key", Key: "find", Value: "change"})
 	pump(t, v, h, c)
 	v.Event(Event{Kind: "click", Key: "hit-0"})
 	if _, ok := find(render(t, v), "close"); !ok || len(h.waiting) != 1 {
@@ -853,20 +856,20 @@ func TestTwoRowChromeFoldStateAndViewSwitches(t *testing.T) {
 	if _, ok := find(tree, "toggles"); ok {
 		t.Error("separate toggles row still present")
 	}
-	if _, ok := find(tree, "go"); ok {
-		t.Error("separate search button still present")
-	}
 	bar, ok := find(tree, "bar")
-	if !ok || len(bar.Kids) != 2 || bar.Kids[0].Key != "q" || bar.Kids[1].Key != "tabs" {
-		t.Fatalf("row 1 bar = %+v, want [q, tabs]", bar)
+	if !ok || len(bar.Kids) != 3 || bar.Kids[0].Key != "find" || bar.Kids[1].Key != "go" || bar.Kids[1].Text != "Search" || bar.Kids[2].Key != "tabs" {
+		t.Fatalf("row 1 bar = %+v, want [find, go(Search), tabs]", bar)
+	}
+	if _, hasOldQ := find(tree, "q"); hasOldQ {
+		t.Fatalf("search input must use key \"find\", never \"q\" (avoids Tesseract 1.0.3 docenhance.js intercept)")
 	}
 	if bar.Kids[0].Attr("placeholder") != "Search all docs" || bar.Kids[0].Attr("icon") != "search" {
 		t.Errorf("search input attrs = %+v, want placeholder=Search all docs and icon=search", bar.Kids[0].Attrs)
 	}
 	wantTabs := []string{"Rings", "Circle", "Areas", "Links", "Timeline", "3D Orbit", "Directory", "Recent"}
 	for i, w := range wantTabs {
-		if i >= len(bar.Kids[1].Kids) || bar.Kids[1].Kids[i].Text != w {
-			t.Errorf("tab %d = %+v, want %q", i, bar.Kids[1].Kids, w)
+		if i >= len(bar.Kids[2].Kids) || bar.Kids[2].Kids[i].Text != w {
+			t.Errorf("tab %d = %+v, want %q", i, bar.Kids[2].Kids, w)
 		}
 	}
 	fl, ok := find(tree, "filters")
@@ -1034,7 +1037,7 @@ func TestEmptyLoadingAndFailedStatesWithRetryAndCopy(t *testing.T) {
 	v := New(h)
 	v.Mount()
 	tree0 := render(t, v)
-	if q, ok := find(tree0, "q"); !ok || q.Attr("disabled") != "1" {
+	if q, ok := find(tree0, "find"); !ok || q.Attr("disabled") != "1" {
 		t.Fatalf("h6 initial: search input disabled=%q, want 1", q.Attr("disabled"))
 	}
 	if tab, ok := find(tree0, "tab-rings"); !ok || tab.Attr("disabled") != "1" {
@@ -1081,7 +1084,7 @@ func TestEmptyLoadingAndFailedStatesWithRetryAndCopy(t *testing.T) {
 
 	// 2. h5 empty: zero docs -> disabled toolbar/fold, exact settings path, copyable command, Copy command, How to add a folder, Read again.
 	const cfgPath = "/home/you/.config/tensorwire/hud/docs.json"
-	const addCmd = "/home/you/.config/ai/tools/hud-docs/bin/hud-docs add <folder>"
+	const addCmd = "/home/you/.config/ai/tools/hud-docs/bin/hud-docs add '/path/to/your/docs'"
 	hEmpty := &fakeHost{}
 	vEmpty := New(hEmpty)
 	vEmpty.Mount()
@@ -1092,7 +1095,7 @@ func TestEmptyLoadingAndFailedStatesWithRetryAndCopy(t *testing.T) {
 	})
 	vEmpty.Event(Event{Kind: "answer", Key: "1", Value: string(emptyBody)})
 	treeEmpty := render(t, vEmpty)
-	if q, ok := find(treeEmpty, "q"); !ok || q.Attr("disabled") != "1" {
+	if q, ok := find(treeEmpty, "find"); !ok || q.Attr("disabled") != "1" {
 		t.Fatalf("h5: search input must be disabled")
 	}
 	for _, want := range []string{
@@ -1133,7 +1136,7 @@ func TestEmptyLoadingAndFailedStatesWithRetryAndCopy(t *testing.T) {
 	})
 	vEmpty.Event(Event{Kind: "answer", Key: strconv.Itoa(int(retryID)), Value: string(okBody)})
 	treeRec, _ := settleRender(t, vEmpty)
-	if q, ok := find(treeRec, "q"); !ok || q.Attr("disabled") != "" {
+	if q, ok := find(treeRec, "find"); !ok || q.Attr("disabled") != "" {
 		t.Fatalf("h5 after recovery: search input still disabled=%q", q.Attr("disabled"))
 	}
 	if _, ok := find(treeRec, "graph"); !ok {
@@ -1148,7 +1151,7 @@ func TestEmptyLoadingAndFailedStatesWithRetryAndCopy(t *testing.T) {
 	errBody, _ := json.Marshal(wire.IndexPage{V: wire.Version, Error: errMsg})
 	vErr.Event(Event{Kind: "answer", Key: "1", Value: string(errBody)})
 	treeErr := render(t, vErr)
-	if q, ok := find(treeErr, "q"); !ok || q.Attr("disabled") != "1" {
+	if q, ok := find(treeErr, "find"); !ok || q.Attr("disabled") != "1" {
 		t.Fatalf("h7: search input must be disabled")
 	}
 	for _, want := range []string{
@@ -1396,5 +1399,176 @@ func TestReaderOmitsFilterBarWhileOpenOrOpening(t *testing.T) {
 	closedTree := render(t, v)
 	if _, ok := find(closedTree, "fbar"); !ok {
 		t.Fatal("closing reader did not restore fbar")
+	}
+}
+
+func TestResolveHandlesSpacesAndPercent20(t *testing.T) {
+	const from = "my-docs/The plan.md"
+	const want = "my-docs/Start here.md"
+	docs := map[string]bool{from: true, want: true}
+	byName := func(n string) []string {
+		if n == "Start here.md" {
+			return []string{want}
+		}
+		return nil
+	}
+	repo := func(string) string { return "my-docs" }
+	has := func(id string) bool { return docs[id] }
+	for _, href := range []string{"Start here.md", "Start%20here.md"} {
+		if got := Resolve(from, href, byName, repo, has); got.ID != want || got.Why != "" {
+			t.Errorf("Resolve(%q) = %+v, want ID=%q", href, got, want)
+		}
+	}
+}
+
+// TestNoControlKeyHasNewlineOrFormFeedAndNoDocNodeHasKey guards against Tesseract 1.0.3's gv-open newline crash:
+// every control key across every view state must be free of \n, \r, and \f, every Kind="doc" node must carry an empty
+// Key, and internal links remain clickable through newline-free lnk-* buttons in rlinks.
+func TestNoControlKeyHasNewlineOrFormFeedAndNoDocNodeHasKey(t *testing.T) {
+	checkTree := func(label string, root Node) {
+		t.Helper()
+		var walk func(n Node)
+		walk = func(n Node) {
+			if strings.ContainsAny(n.Key, "\n\r\f") {
+				t.Errorf("%s: key %q contains newline/CR/FF", label, n.Key)
+			}
+			if n.Kind == "doc" && n.Key != "" {
+				t.Errorf("%s: doc node must have empty Key (got %q) to avoid gv-open buttons on Tesseract 1.0.3", label, n.Key)
+			}
+			if strings.HasPrefix(n.Key, "gv-open:") {
+				t.Errorf("%s: forbidden gv-open key %q", label, n.Key)
+			}
+			for _, k := range n.Kids {
+				walk(k)
+			}
+		}
+		walk(root)
+	}
+
+	// Empty, loading, and error states.
+	h0 := &fakeHost{}
+	v0 := New(h0)
+	v0.Mount()
+	checkTree("loading", render(t, v0))
+	emptyBody, _ := json.Marshal(wire.IndexPage{V: wire.Version, Stamp: "empty", Now: testNow.Format(time.RFC3339), Page: 0, Pages: 1, Docs: []string{}})
+	v0.Event(Event{Kind: "answer", Key: "1", Value: string(emptyBody)})
+	checkTree("empty", render(t, v0))
+	errBody, _ := json.Marshal(wire.IndexPage{V: wire.Version, Error: "boom"})
+	v0.Event(Event{Kind: "answer", Key: "1", Value: string(errBody)})
+	checkTree("error", render(t, v0))
+
+	// Graph, directory, recent, search, and reader with internal markdown links + backtick .md path.
+	v, h, c := setup(t, 70)
+	checkTree("graph", render(t, v))
+	v.Event(Event{Kind: "click", Key: "tab-list"})
+	checkTree("directory", render(t, v))
+	v.Event(Event{Kind: "click", Key: "tab-recent"})
+	checkTree("recent", render(t, v))
+	v.Event(Event{Kind: "click", Key: "tab-rings"})
+	v.Event(Event{Kind: "input", Key: "find", Value: "topic"})
+	v.Event(Event{Kind: "click", Key: "go"})
+	pump(t, v, h, c)
+	checkTree("search", render(t, v))
+	if v.search == nil || v.search.Total == 0 {
+		t.Fatal("clicking Search button (go) did not populate full-text search results")
+	}
+
+	// Open linked doc and verify internal link buttons work cleanly with zero doc keys.
+	v.open(corpus.Linked, 0, false)
+	pump(t, v, h, c)
+	readerTree := render(t, v)
+	checkTree("reader-linked", readerTree)
+	rlinks, ok := find(readerTree, "rlinks")
+	if !ok || len(rlinks.Kids) < 2 {
+		t.Fatalf("reader missing rlinks buttons for %s: %+v", corpus.Linked, rlinks)
+	}
+	v.Event(Event{Kind: "click", Key: "lnk-0"})
+	pump(t, v, h, c)
+	if v.doc == nil || v.doc.ID == corpus.Linked {
+		t.Fatalf("clicking lnk-0 did not navigate to linked doc (got %+v)", v.doc)
+	}
+	checkTree("reader-after-lnk", render(t, v))
+
+	// Also verify backtick .md path + https/mailto skipped in extractDocLinks.
+	links := extractDocLinks("See [Guide](guide.md), [Web](https://example.com/a.md), [Mail](mailto:a@b.com), and [Dup](guide.md#top). Also `alpha-spec/topic-0000.md`.")
+	if len(links) != 1 || links[0].Href != "guide.md" {
+		t.Fatalf("extractDocLinks got %+v, want single guide.md", links)
+	}
+}
+
+// TestLinkifyPreservesSpacedTargetsEndToEnd proves Linkify does not corrupt Markdown link targets containing spaces
+// (raw, angle-bracketed, or %20-escaped), and that extractDocLinks, Resolve, and the reader Links bar all agree.
+func TestLinkifyPreservesSpacedTargetsEndToEnd(t *testing.T) {
+	const (
+		fromID   = "My Docs/The plan.md"
+		targetID = "My Docs/Start here.md"
+	)
+	cases := []struct {
+		name string
+		md   string
+	}{
+		{name: "raw-space", md: "See [Start here](Start here.md)."},
+		{name: "angle-brackets", md: "See [Start here](<Start here.md>)."},
+		{name: "percent-20", md: "See [Start here](Start%20here.md)."},
+	}
+	byName := func(name string) []string {
+		if name == "Start here.md" {
+			return []string{targetID}
+		}
+		return nil
+	}
+	repo := func(string) string { return "docs" }
+	has := func(id string) bool { return id == fromID || id == targetID }
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			linkified := Linkify(tc.md)
+			if linkified != tc.md {
+				t.Fatalf("Linkify mutated existing link:\n got: %q\nwant: %q", linkified, tc.md)
+			}
+			extracted := extractDocLinks(linkified)
+			if len(extracted) != 1 {
+				t.Fatalf("extractDocLinks(%q) = %+v, want 1 link", linkified, extracted)
+			}
+			tgt := Resolve(fromID, extracted[0].Href, byName, repo, has)
+			if tgt.ID != targetID || tgt.Why != "" {
+				t.Fatalf("Resolve(%q, %q) = %+v, want ID=%q", fromID, extracted[0].Href, tgt, targetID)
+			}
+
+			// Drive View.Mount -> index -> open -> View.answered(read) -> View.Render -> click lnk-0 end-to-end.
+			h := &fakeHost{}
+			v := New(h)
+			v.Mount()
+			idxBody, _ := json.Marshal(wire.IndexPage{
+				V: wire.Version, Stamp: "sp", Now: testNow.Format(time.RFC3339),
+				Page: 0, Pages: 1, Total: 2, Links: 1, Searchable: 2,
+				Docs: []string{
+					fromID + "\tThe plan\tdocs\tspec\t\t2026-12-01\t",
+					targetID + "\tStart here\tdocs\tspec\t\t2026-12-01\t",
+				},
+			})
+			v.Event(Event{Kind: "answer", Key: strconv.Itoa(int(h.waiting[0].id)), Value: string(idxBody)})
+			h.waiting = nil
+			v.open(fromID, 0, false)
+			readBody, _ := json.Marshal(wire.Read{
+				V: wire.Version, ID: fromID, Title: "The plan", Repo: "docs", Kind: "spec",
+				From: 1, To: 1, Lines: 1, Text: tc.md,
+			})
+			v.Event(Event{Kind: "answer", Key: strconv.Itoa(int(h.waiting[0].id)), Value: string(readBody)})
+			h.waiting = nil
+			tree := render(t, v)
+			rlinks, ok := find(tree, "rlinks")
+			if !ok || len(rlinks.Kids) != 2 {
+				t.Fatalf("rlinks = %+v, want label + 1 link button", rlinks)
+			}
+			btn := rlinks.Kids[1]
+			if btn.Key != "lnk-0" || btn.Text != "Start here" {
+				t.Fatalf("link button = %+v, want key=lnk-0 text=%q", btn, "Start here")
+			}
+			v.Event(Event{Kind: "click", Key: "lnk-0"})
+			if len(h.waiting) != 1 || h.waiting[0].args["op"] != "read" || h.waiting[0].args["path"] != wire.Escape(targetID) {
+				t.Fatalf("clicking lnk-0 asked %+v, want read of %q", h.waiting, targetID)
+			}
+		})
 	}
 }

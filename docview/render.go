@@ -150,7 +150,13 @@ func (v *View) Render() Node {
 	if inRoomState {
 		searchAttrs = append(searchAttrs, Attr{"disabled", "1"})
 	}
-	search := Node{Kind: "input", Key: "q", Attrs: searchAttrs}
+	// Use key "find" instead of "q" so Tesseract 1.0.3 docenhance.js does not intercept Enter on hud.q.
+	search := Node{Kind: "input", Key: "find", Attrs: searchAttrs}
+	goAttrs := []Attr{}
+	if inRoomState {
+		goAttrs = append(goAttrs, Attr{"disabled", "1"})
+	}
+	goBtn := Node{Kind: "button", Key: "go", Text: "Search", Attrs: goAttrs}
 	tabs := Node{Kind: "row", Key: "tabs", Attrs: []Attr{{"tabs", "1"}}}
 	for _, l := range AllTabs {
 		on := "off"
@@ -163,7 +169,7 @@ func (v *View) Render() Node {
 		}
 		tabs.Kids = append(tabs.Kids, Node{Kind: "button", Key: "tab-" + l, Text: TabLabel(l), Attrs: ta})
 	}
-	bar := Node{Kind: "row", Key: "bar", Kids: []Node{search, tabs}}
+	bar := Node{Kind: "row", Key: "bar", Kids: []Node{search, goBtn, tabs}}
 	root.Kids = append(root.Kids, bar)
 
 	switch {
@@ -270,7 +276,7 @@ func stateRoom(card Node) Node {
 func (v *View) emptyCard() Node {
 	cmd := v.addCmd
 	if cmd == "" {
-		cmd = "hud-docs add <folder>"
+		cmd = "hud-docs add '/path/to/your/docs'"
 	}
 	cfg := v.configPath
 	if cfg == "" {
@@ -289,7 +295,7 @@ func (v *View) emptyCard() Node {
 	}
 	if v.showHowTo {
 		kids = append(kids,
-			text("howto-body", "Run the command above in a terminal (macOS, Linux, or Windows) with your docs folder path, or add one folder object to roots in the settings file below with name, repo, an absolute path, and kind (spec, plan, design, legal, research, runbook, doc, or log), then click Read again.", cls("small muted")),
+			text("howto-body", "Run the command above in a terminal (macOS, Linux, or Windows), replacing the quoted placeholder with your docs folder path (keep quotes around paths with spaces, for example 'C:\\Users\\You\\My Docs' in PowerShell or '/path/to/My Docs' in bash/zsh). Or add one folder object to roots in the settings file below with name, repo, an absolute path, and kind (spec, plan, design, legal, research, runbook, doc, or log), then click Read again.", cls("small muted")),
 			text("howto-sample", emptyConfigSample, Attr{"pre", "1"}, cls("mono")),
 		)
 	}
@@ -429,7 +435,7 @@ func (v *View) results() Node {
 	if s.Total > len(s.Hits) {
 		head += " · BEST " + strconv.Itoa(len(s.Hits)) + " SHOWN"
 	}
-	box.Kids = append(box.Kids, text("rhead", head+" · ESC CLEARS", cls("small muted")))
+	box.Kids = append(box.Kids, text("rhead", head+" · EMPTY THE BOX TO CLEAR", cls("small muted")))
 	if len(s.Hits) == 0 {
 		box.Kids = append(box.Kids, text("none", "No doc holds each word of the search.", cls("muted")))
 	}
@@ -477,6 +483,16 @@ func (v *View) reader() Node {
 	if v.doc == nil {
 		return box
 	}
+	if len(v.docLinks) > 0 {
+		lrow := Node{Kind: "row", Key: "rlinks", Kids: []Node{
+			text("rlinks-lbl", "Links", cls("small muted")),
+		}}
+		for i, l := range v.docLinks {
+			lrow.Kids = append(lrow.Kids, Node{Kind: "button", Key: "lnk-" + strconv.Itoa(i), Text: l.Label,
+				Attrs: []Attr{cls("chip"), {"title", clipBytes(l.Href, AttrBytes)}}})
+		}
+		box.Kids = append(box.Kids, lrow)
+	}
 	if v.doc.From > 1 { // the first part shows the doc's own heading
 		box.Kids = append(box.Kids, text("rtitle", v.doc.Title, Attr{"role", "title"}))
 	}
@@ -502,7 +518,8 @@ func (v *View) reader() Node {
 		text.Kids = append(text.Kids, Node{Kind: "text", Key: "rfrom", Text: "from line " + strconv.Itoa(v.chunks[v.from].Line), Attrs: []Attr{cls("small muted")}})
 	}
 	for i := v.from; i < len(v.chunks); i++ {
-		text.Kids = append(text.Kids, Node{Kind: "doc", Key: "doc-" + strconv.Itoa(i), Text: v.chunks[i].Text})
+		// Keep Key empty on doc nodes so Tesseract 1.0.3 does not emit gv-open: buttons with literal newlines in data-key.
+		text.Kids = append(text.Kids, Node{Kind: "doc", Key: "", Text: v.chunks[i].Text})
 	}
 	if v.doc.To < v.doc.Lines {
 		text.Kids = append(text.Kids, Node{Kind: "button", Key: "next", Text: "next part", Attrs: []Attr{{"title", "from line " + strconv.Itoa(v.doc.To+1)}}})

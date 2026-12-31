@@ -341,8 +341,7 @@ func hubLabels(passing, total int) int {
 }
 
 // topHubs answers the drawn slots of the hubLabels docs with the highest degree (v.deg, the degree that sizes each
-// dot), best first, ties to the lower doc index. It is the storyboard's own rank, mod-interfaces-2026-12-03.html
-// line 692: `keep.slice().sort((a, b) => DOCS[b].deg - DOCS[a].deg || a - b)`, so the graph names its biggest dots.
+// dot), best first, ties to the lower doc index, so the graph names its biggest dots.
 // One pass over the drawn docs with a bounded insertion into a list of at most HubLabelsFew:
 // O(drawn × HubLabelsFew), no recursion.
 func (b *sceneBuild) topHubs(v *View) []int {

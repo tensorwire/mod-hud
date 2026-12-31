@@ -1,7 +1,7 @@
 {
   "name": "hud",
   "title": "HUD",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "summary": "A map of your docs: a graph, a search and a reader.",
   "tools": ["tool:hud-docs"],
   "tool_notes": {

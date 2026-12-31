@@ -193,6 +193,9 @@ func Resolve(from, href string, byName func(name string) []string, repo func(id 
 	if !strings.HasSuffix(strings.ToLower(href), ".md") {
 		return Target{Why: "the reader opens Markdown docs alone: " + href}
 	}
+	if strings.Contains(href, "%20") {
+		href = strings.ReplaceAll(href, "%20", " ")
+	}
 	root, _, _ := strings.Cut(from, "/")
 	if !strings.HasPrefix(href, "/") {
 		id := path.Clean(path.Join(path.Dir(from), href))
@@ -269,6 +272,36 @@ func isPathByte(c byte) bool {
 	return isWordByte(c) || c == '.' || c == '/' || c == '-'
 }
 
+func findLinkTargetEnd(s string, start int) int {
+	if start < len(s) && s[start] == '<' {
+		gt := strings.IndexByte(s[start+1:], '>')
+		if gt < 0 {
+			return -1
+		}
+		j := start + 1 + gt + 1
+		for j < len(s) && (s[j] == ' ' || s[j] == '\t') {
+			j++
+		}
+		if j < len(s) && s[j] == ')' {
+			return j
+		}
+		return -1
+	}
+	depth := 1
+	for j := start; j < len(s); j++ {
+		switch s[j] {
+		case '(':
+			depth++
+		case ')':
+			depth--
+			if depth == 0 {
+				return j
+			}
+		}
+	}
+	return -1
+}
+
 func linkPart(s string) string {
 	if !strings.Contains(s, ".md") {
 		return s
@@ -276,11 +309,14 @@ func linkPart(s string) string {
 	var b strings.Builder
 	last := 0
 	for i := 0; i < len(s); {
-		if i > 0 && !isSpaceOrLParen(s[i-1]) {
-			i++
-			continue
+		// Skip the entire target of an existing Markdown link ](...) so targets with spaces are not re-linkified.
+		if s[i] == ']' && i+1 < len(s) && s[i+1] == '(' {
+			if j := findLinkTargetEnd(s, i+2); j >= 0 {
+				i = j + 1
+				continue
+			}
 		}
-		if i > 0 && s[i-1] == '(' && i >= 2 && s[i-2] == ']' { // the target of a link already
+		if i > 0 && !isSpaceOrLParen(s[i-1]) {
 			i++
 			continue
 		}
@@ -326,4 +362,86 @@ func linkPart(s string) string {
 	}
 	b.WriteString(s[last:])
 	return b.String()
+}
+
+// MaxDocLinks bounds the clickable internal link buttons rendered in the reader's Links row.
+const MaxDocLinks = 24
+
+// docLink is one deduped internal Markdown link extracted from the open doc.
+type docLink struct {
+	Label string
+	Href  string
+}
+
+// extractDocLinks collects deduped internal .md links from linkified Markdown text (skipping fenced code blocks,
+// external schemes like http/https/mailto, and fragment-only links). All keys built from the slice are index-based
+// ("lnk-0", ...) so control keys never hold newlines or raw link text.
+func extractDocLinks(text string) []docLink {
+	var out []docLink
+	seen := map[string]bool{}
+	fence := ""
+	for _, line := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
+		t := strings.TrimSpace(line)
+		if fence != "" {
+			if strings.HasPrefix(t, fence) {
+				fence = ""
+			}
+			continue
+		}
+		if f := fenceOf(t); f != "" {
+			fence = f
+			continue
+		}
+		for i := 0; i < len(line) && len(out) < MaxDocLinks; {
+			lb := strings.IndexByte(line[i:], '[')
+			if lb < 0 {
+				break
+			}
+			lb += i
+			rb := strings.Index(line[lb+1:], "](")
+			if rb < 0 {
+				break
+			}
+			rb += lb + 1
+			// Skip inline code spans before '](' if the '[' was inside text with nested '['.
+			if next := strings.IndexByte(line[lb+1:rb], '['); next >= 0 {
+				i = lb + 1 + next
+				continue
+			}
+			closeP := strings.IndexByte(line[rb+2:], ')')
+			if closeP < 0 {
+				break
+			}
+			closeP += rb + 2
+			label := strings.TrimSpace(line[lb+1 : rb])
+			raw := strings.TrimSpace(line[rb+2 : closeP])
+			i = closeP + 1
+			if strings.HasPrefix(raw, "<") && strings.HasSuffix(raw, ">") {
+				raw = strings.TrimSpace(raw[1 : len(raw)-1])
+			}
+			if raw == "" || strings.HasPrefix(raw, "#") {
+				continue
+			}
+			low := strings.ToLower(raw)
+			if strings.Contains(low, "://") || strings.HasPrefix(low, "mailto:") {
+				continue
+			}
+			clean, _, _ := strings.Cut(raw, "#")
+			clean, _, _ = strings.Cut(clean, "?")
+			if !strings.HasSuffix(strings.ToLower(clean), ".md") {
+				continue
+			}
+			key := strings.ReplaceAll(clean, "%20", " ")
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			if label == "" {
+				label = path.Base(key)
+			}
+			label = strings.NewReplacer("\n", " ", "\r", " ", "\t", " ").Replace(label)
+			out = append(out, docLink{Label: short(label, 40), Href: raw})
+		}
+	}
+	return out
 }

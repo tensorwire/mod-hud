@@ -135,7 +135,7 @@ func TestFormatAddCmdForOS(t *testing.T) {
 			name: "windows path with spaces",
 			goos: "windows",
 			exe:  `C:\Users\Jane Doe\.config\ai\tools\hud-docs\bin\hud-docs.exe`,
-			want: `& 'C:\Users\Jane Doe\.config\ai\tools\hud-docs\bin\hud-docs.exe' add <folder>`,
+			want: `& 'C:\Users\Jane Doe\.config\ai\tools\hud-docs\bin\hud-docs.exe' add 'C:\path\to\your\docs'`,
 		},
 		{
 			name:      "windows path with apostrophe and space and custom config",
@@ -143,19 +143,19 @@ func TestFormatAddCmdForOS(t *testing.T) {
 			exe:       `C:\Users\O'Brien Jr\tools\hud-docs.exe`,
 			cfg:       `C:\Users\O'Brien Jr\cfg\docs.json`,
 			customCfg: true,
-			want:      `& 'C:\Users\O''Brien Jr\tools\hud-docs.exe' add -config 'C:\Users\O''Brien Jr\cfg\docs.json' <folder>`,
+			want:      `& 'C:\Users\O''Brien Jr\tools\hud-docs.exe' add -config 'C:\Users\O''Brien Jr\cfg\docs.json' 'C:\path\to\your\docs'`,
 		},
 		{
 			name: "posix path without spaces",
 			goos: "linux",
 			exe:  "/opt/hud/bin/hud-docs",
-			want: "/opt/hud/bin/hud-docs add <folder>",
+			want: "/opt/hud/bin/hud-docs add '/path/to/your/docs'",
 		},
 		{
 			name: "posix path with spaces",
 			goos: "darwin",
 			exe:  "/Applications/Tensorwire App/hud-docs",
-			want: "'/Applications/Tensorwire App/hud-docs' add <folder>",
+			want: "'/Applications/Tensorwire App/hud-docs' add '/path/to/your/docs'",
 		},
 		{
 			name:      "posix path with apostrophe and custom config",
@@ -163,12 +163,65 @@ func TestFormatAddCmdForOS(t *testing.T) {
 			exe:       "/home/o'brien/bin/hud-docs",
 			cfg:       "/home/o'brien/docs.json",
 			customCfg: true,
-			want:      `'/home/o'\''brien/bin/hud-docs' add -config '/home/o'\''brien/docs.json' <folder>`,
+			want:      `'/home/o'\''brien/bin/hud-docs' add -config '/home/o'\''brien/docs.json' '/path/to/your/docs'`,
 		},
 	}
 	for _, tc := range cases {
 		if got := formatAddCmdForOS(tc.goos, tc.exe, tc.cfg, tc.customCfg); got != tc.want {
 			t.Errorf("%s: got %q, want %q", tc.name, got, tc.want)
 		}
+		if strings.Contains(tc.want, "<folder>") {
+			t.Errorf("%s: command must not contain unquoted <folder>", tc.name)
+		}
+	}
+}
+
+func TestFolderAndFilenamesWithSpacesAddIndexReadSearch(t *testing.T) {
+	dir := t.TempDir()
+	docsDir := filepath.Join(dir, "My Docs")
+	if err := os.MkdirAll(docsDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	planText := "# The plan\n\nRead [Start here](Start here.md) and [Encoded](Start%20here.md).\n"
+	startText := "# Start here\n\nWelcome to the spaced docs guide.\n"
+	if err := os.WriteFile(filepath.Join(docsDir, "The plan.md"), []byte(planText), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(docsDir, "Start here.md"), []byte(startText), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg := filepath.Join(dir, "My Config", "docs.json")
+	now := func() time.Time { return time.Date(2026, 12, 31, 13, 0, 0, 0, time.UTC) }
+
+	var out, errb bytes.Buffer
+	if code := run([]string{"add", "-config", cfg, "-kind", "plan", docsDir}, &out, &errb, now); code != 0 || !strings.Contains(out.String(), "added my-docs") {
+		t.Fatalf("add spaced folder: code=%d out=%q err=%q", code, out.String(), errb.String())
+	}
+	out.Reset()
+	errb.Reset()
+	if code := run([]string{"-config", cfg, "-op", "index", "-page", "0"}, &out, &errb, now); code != 0 {
+		t.Fatalf("index: code=%d err=%q", code, errb.String())
+	}
+	var idx wire.IndexPage
+	if err := json.Unmarshal(out.Bytes(), &idx); err != nil || idx.Error != "" || idx.Total != 2 || idx.Links != 1 {
+		t.Fatalf("index spaced docs: idx=%+v err=%v raw=%s", idx, err, out.String())
+	}
+	out.Reset()
+	errb.Reset()
+	if code := run([]string{"-config", cfg, "-op", "read", "-path", wire.Escape("my-docs/The plan.md"), "-at", "1"}, &out, &errb, now); code != 0 {
+		t.Fatalf("read: code=%d err=%q", code, errb.String())
+	}
+	var rd wire.Read
+	if err := json.Unmarshal(out.Bytes(), &rd); err != nil || rd.Error != "" || !strings.Contains(rd.Text, "Start here.md") {
+		t.Fatalf("read spaced doc: rd=%+v err=%v raw=%s", rd, err, out.String())
+	}
+	out.Reset()
+	errb.Reset()
+	if code := run([]string{"-config", cfg, "-op", "search", "-q", wire.Escape("start here")}, &out, &errb, now); code != 0 {
+		t.Fatalf("search: code=%d err=%q", code, errb.String())
+	}
+	var sr wire.Search
+	if err := json.Unmarshal(out.Bytes(), &sr); err != nil || sr.Error != "" || sr.Total != 2 || sr.Hits[0].ID != "my-docs/Start here.md" {
+		t.Fatalf("search spaced docs: sr=%+v err=%v raw=%s", sr, err, out.String())
 	}
 }

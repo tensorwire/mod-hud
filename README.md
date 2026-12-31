@@ -15,8 +15,10 @@ HUD on in the Library, under Mods.
 
 ## Add your docs
 
-The empty page of HUD shows one command with a copy button. Run it in a terminal, with the folder of your docs in place
-of `<folder>`. Then click **Read again**. To add another folder later, run the same command with that folder. The page
+The empty page of HUD shows one command with a copy button. Run it in a terminal, replacing the quoted placeholder
+path (`'C:\path\to\your\docs'` on Windows, `'/path/to/your/docs'` on macOS and Linux) with your docs folder path.
+Keep quotes around paths with spaces, for example `'C:\Users\You\My Docs'` in PowerShell or `'/path/to/My Docs'` in
+bash or zsh. Then click **Read again**. To add another folder later, run the same command with that folder. The page
 shows the new docs within five minutes.
 
 HUD keeps the list of your folders in one settings file. The empty page shows where the file is.
@@ -27,8 +29,8 @@ HUD keeps the list of your folders in one settings file. The empty page shows wh
 - Six views of the graph: Rings, Circle, Areas, Links, Timeline and 3D Orbit.
 - Two lists of your docs: Directory, and Recent with the last changed docs first.
 - Filters for your repos and for the kinds of docs, such as specs, plans and runbooks.
-- A full-text search. A result opens the doc at its line.
-- A reader with a list of contents. A link to another doc of yours opens in the reader.
+- Full-text search: press Enter or click **Search** beside the search box.
+- A reader with a list of contents and a **Links** bar for opening linked docs in the reader.
 
 The graph takes up to 4,500 docs. With more, the page asks you to name fewer folders, or to keep a folder out of the
 graph. Search still finds the docs of a folder that is out of the graph. The reader opens docs of up to 2 MiB.

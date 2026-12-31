@@ -146,6 +146,7 @@ type View struct {
 	doc      *wire.Read
 	chunks   []Chunk
 	heads    []Heading
+	docLinks []docLink
 	from     int // the first chunk shown
 	history  []string
 	opening  string // the doc in flight, or ""
@@ -242,7 +243,7 @@ func (v *View) Event(e Event) {
 	case "click":
 		v.clickEvent(e.Key, e.Value)
 	case "input":
-		if e.Key == "q" {
+		if e.Key == "find" {
 			v.query = e.Value
 			if strings.TrimSpace(e.Value) == "" {
 				v.search, v.searching, v.searchErr = nil, "", ""
@@ -250,7 +251,7 @@ func (v *View) Event(e Event) {
 		}
 	case "key":
 		switch {
-		case e.Key != "q":
+		case e.Key != "find":
 		case e.Value == "Escape":
 			v.clearSearch()
 		case e.Value == "change" || e.Value == "Enter": // the field's commit: the person pressed Enter, or left it
@@ -337,7 +338,9 @@ func (v *View) answered(a asked, body string) {
 			}
 		}
 		v.doc, v.notice = &r, ""
-		v.chunks, v.heads = Chunks(Linkify(r.Text), ChunkBytes), parseHeads(r.Heads)
+		linkified := Linkify(r.Text)
+		v.chunks, v.heads = Chunks(linkified, ChunkBytes), parseHeads(r.Heads)
+		v.docLinks = extractDocLinks(linkified)
 		for i := range v.chunks {
 			v.chunks[i].Line += r.From - 1
 		}
@@ -620,8 +623,12 @@ func (v *View) click(key string) {
 			v.open(h.ID, line, false)
 		}
 	case key == "close":
-		v.doc, v.history, v.notice = nil, nil, ""
+		v.doc, v.docLinks, v.history, v.notice = nil, nil, nil, ""
 		v.opening = "" // a read in flight is dropped, so its late answer opens nothing
+	case strings.HasPrefix(key, "lnk-"):
+		if i, err := strconv.Atoi(key[4:]); err == nil && i >= 0 && i < len(v.docLinks) {
+			v.follow(v.docLinks[i].Href)
+		}
 	case key == "back":
 		if n := len(v.history); n > 0 {
 			id := v.history[n-1]

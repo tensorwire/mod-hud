@@ -199,14 +199,14 @@ func formatAddCmdForOS(goos, exe, cfgPath string, customCfg bool) string {
 		if customCfg {
 			parts = append(parts, "-config", quotePS(cfgPath))
 		}
-		parts = append(parts, "<folder>")
+		parts = append(parts, `'C:\path\to\your\docs'`)
 		return strings.Join(parts, " ")
 	}
 	parts := []string{quotePOSIX(exe), "add"}
 	if customCfg {
 		parts = append(parts, "-config", quotePOSIX(cfgPath))
 	}
-	parts = append(parts, "<folder>")
+	parts = append(parts, `'/path/to/your/docs'`)
 	return strings.Join(parts, " ")
 }
 

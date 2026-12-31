@@ -470,21 +470,21 @@ func TestTheModuleKeepsAisDeadlineAndBoundsOnALargeIndex(t *testing.T) {
 	}
 	g.hook("event", &docview.Event{Kind: "click", Key: "motion"})
 	g.render()
-	g.hook("event", &docview.Event{Kind: "input", Key: "q", Value: "part topic"})
-	g.hook("event", &docview.Event{Kind: "key", Key: "q", Value: "change"})
+	g.hook("event", &docview.Event{Kind: "input", Key: "find", Value: "part topic"})
+	g.hook("event", &docview.Event{Kind: "key", Key: "find", Value: "change"})
 	g.pump(c)
 	if out, _ := g.render(); !strings.Contains(out, "DOCS CONTAIN") {
 		t.Fatalf("the search shows no hits: %.400s", out)
 	}
-	g.hook("event", &docview.Event{Kind: "key", Key: "q", Value: "Escape"})
+	g.hook("event", &docview.Event{Kind: "key", Key: "find", Value: "Escape"})
 	g.hook("event", &docview.Event{Kind: "click", Key: "tab-rings"})
 	g.hook("event", &docview.Event{Kind: "click", Key: "graph", Value: "node:alpha/topic-0005.md"})
 	g.pump(c)
 	g.render()
 	// the large doc: its id goes through the escaped path, and its 300 KiB come back through the hook's input
 	g.hook("event", &docview.Event{Kind: "click", Key: "close"})
-	g.hook("event", &docview.Event{Kind: "input", Key: "q", Value: "big notes"})
-	g.hook("event", &docview.Event{Kind: "key", Key: "q", Value: "Enter"})
+	g.hook("event", &docview.Event{Kind: "input", Key: "find", Value: "big notes"})
+	g.hook("event", &docview.Event{Kind: "key", Key: "find", Value: "Enter"})
 	g.pump(c)
 	g.render()
 	g.hook("event", &docview.Event{Kind: "click", Key: "hit-0"})

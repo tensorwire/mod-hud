@@ -4,7 +4,9 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"io/fs"
+	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -42,6 +44,7 @@ const MaxSearchBytes = 4 << 20
 
 var (
 	mdNameRE  = regexp.MustCompile(`[A-Za-z0-9_.\-]+\.md\b`)
+	mdLinkRE  = regexp.MustCompile(`(?i)\]\((?:<([^>\n]+\.md)(?:[#?][^>\n]*)?>|([^)#?\n]+\.md)(?:[#?][^)\n]*)?)\)`)
 	docStatRE = regexp.MustCompile(`(?i)^(?:>\s*)?\**(status|draft|not reviewed)`)
 )
 
@@ -117,10 +120,10 @@ func Build(c Config, times *Times) *Index {
 			continue
 		}
 		set := map[string]bool{}
-		for _, m := range mdNameRE.FindAllString(string(b), -1) {
-			cand := byName[m]
+		addCandidate := func(name string) {
+			cand := byName[name]
 			if len(cand) == 0 {
-				continue
+				return
 			}
 			pick := cand[0]
 			for _, c := range cand { // a doc of the same repo first
@@ -132,6 +135,24 @@ func Build(c Config, times *Times) *Index {
 			if pick != i && !set[docs[pick].ID] && len(set) < MaxLinks {
 				set[docs[pick].ID] = true
 			}
+		}
+		text := string(b)
+		for _, sm := range mdLinkRE.FindAllStringSubmatch(text, -1) {
+			raw := sm[1]
+			if raw == "" {
+				raw = sm[2]
+			}
+			raw = strings.TrimSpace(raw)
+			if strings.Contains(raw, "://") || strings.HasPrefix(strings.ToLower(raw), "mailto:") {
+				continue
+			}
+			if unesc, err := url.PathUnescape(raw); err == nil {
+				raw = unesc
+			}
+			addCandidate(path.Base(strings.ReplaceAll(raw, "\\", "/")))
+		}
+		for _, m := range mdNameRE.FindAllString(text, -1) {
+			addCandidate(m)
 		}
 		for id := range set {
 			docs[i].Links = append(docs[i].Links, id)

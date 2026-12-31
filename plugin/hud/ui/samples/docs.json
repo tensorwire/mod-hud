@@ -6,7 +6,7 @@
       "kind": "row",
       "key": "bar",
       "kids": [
-        {"kind": "input", "key": "q", "attrs": {"placeholder": "Search all docs", "icon": "search", "commit": "1", "label": "Search all docs"}},
+        {"kind": "input", "key": "find", "attrs": {"placeholder": "Search all docs", "icon": "search", "commit": "1", "label": "Search all docs"}},
         {
           "kind": "row",
           "key": "tabs",
